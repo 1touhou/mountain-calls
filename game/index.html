@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the Mountain Calls — ASCII Roguelike</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b1020; color: #f2ecd8;
+    font-family: "DejaVu Sans Mono", ui-monospace, Menlo, Consolas, monospace; overflow: hidden; }
+  #wrap { width: 1280px; height: 800px; margin: 0 auto; padding: 10px 14px; position: relative;
+    background: linear-gradient(180deg, #101a33 0%, #0b1020 55%, #131022 100%); }
+  header { display: flex; align-items: baseline; gap: 16px; height: 44px; }
+  h1 { font-size: 27px; margin: 0; letter-spacing: 1px; color: #ffd75e; text-shadow: 2px 2px 0 #7a4a12; }
+  h1 .sub { color: #9fd8ff; font-size: 15px; text-shadow: none; }
+  #seedbox { margin-left: auto; font-size: 14px; color: #cfe3ff; }
+  #seedbox input { width: 130px; font: inherit; font-size: 14px; background: #1b2745; color: #fff;
+    border: 1px solid #4d6aa8; border-radius: 4px; padding: 3px 6px; }
+  #seedbox button { font: inherit; font-size: 13px; background: #ffd75e; color: #241a05; border: 0;
+    border-radius: 4px; padding: 4px 10px; cursor: pointer; font-weight: bold; }
+  #questbar { min-height: 46px; display: flex; align-items: center; gap: 14px; padding: 4px 12px;
+    background: #2a1e3f; border: 2px solid #ffd75e; border-radius: 6px; font-size: 15px; line-height: 1.3; }
+  #questbar b { color: #ffd75e; }
+  #clue { color: #a7f3c9; }
+  #mid { display: flex; gap: 12px; margin-top: 10px; }
+  #mapbox { position: relative; width: 812px; height: 526px; background: #0d1526;
+    border: 2px solid #4d6aa8; border-radius: 6px; }
+  canvas { display: block; }
+  #banner { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: none;
+    background: #7a1408; color: #ffe9a8; border: 2px solid #ffd75e; border-radius: 6px;
+    font-size: 19px; font-weight: bold; padding: 7px 16px; white-space: nowrap; }
+  #encounter { position: absolute; left: 26px; right: 26px; bottom: 16px; display: none;
+    background: rgba(24, 10, 8, 0.97); border: 3px solid #ff8a5c; border-radius: 8px; padding: 12px 16px; }
+  #encounter h2 { margin: 0 0 6px; font-size: 21px; color: #ffb08a; }
+  #encounter .intent { font-size: 15px; color: #ffd9c9; margin-bottom: 8px; }
+  #encounter ol { margin: 0; padding-left: 26px; font-size: 16.5px; line-height: 1.5; }
+  #encounter li b { color: #ffd75e; }
+  #encounter .odds { color: #a7f3c9; }
+  #encounter .risk { color: #ff9d9d; }
+  #side { width: 428px; height: 526px; display: flex; flex-direction: column; gap: 8px; }
+  .panel { background: rgba(20, 30, 56, 0.92); border: 1.5px solid #4d6aa8; border-radius: 6px; padding: 8px 12px; }
+  .panel h3 { margin: 0 0 5px; font-size: 13px; letter-spacing: 2px; color: #9fd8ff; }
+  #regionname { font-size: 19px; font-weight: bold; color: #fff; }
+  #regions { font-size: 12.5px; line-height: 1.4; color: #b9c8e8; }
+  #regions .here { color: #ffd75e; font-weight: bold; }
+  #regions .done { color: #7ee2a8; }
+  .bar { height: 15px; background: #26304d; border-radius: 3px; overflow: hidden; margin: 3px 0 6px; }
+  .bar i { display: block; height: 100%; }
+  #hpfill { background: linear-gradient(90deg, #e5484d, #ff8a5c); }
+  #stfill { background: linear-gradient(90deg, #2f9e6e, #a7f3c9); }
+  .vitals { font-size: 15px; display: flex; justify-content: space-between; }
+  #gear { font-size: 13.5px; line-height: 1.42; }
+  #gear .have { color: #a7f3c9; }
+  #gear .lack { color: #8d99b8; }
+  #gear .fx { color: #cfe3ff; }
+  #foes { font-size: 13.5px; line-height: 1.4; color: #ffd9c9; }
+  #log { margin-top: 10px; height: 78px; background: rgba(10, 14, 26, 0.95); border: 1.5px solid #35497a;
+    border-radius: 6px; padding: 7px 12px; font-size: 14px; line-height: 1.42; overflow: hidden; }
+  #log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #log .new { color: #fff; }
+  #log .old { color: #93a5c9; }
+  footer { margin-top: 7px; display: flex; justify-content: space-between; font-size: 12px; color: #aebadd; white-space: nowrap; }
+  footer b { color: #ffd75e; }
+  #end { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(6, 8, 18, 0.82); }
+  #endcard { width: 760px; background: #141f3d; border: 3px solid #ffd75e; border-radius: 10px;
+    padding: 26px 36px; text-align: center; }
+  #endcard h2 { margin: 0 0 8px; font-size: 40px; color: #ffd75e; }
+  #endcard p { font-size: 17px; line-height: 1.55; margin: 6px 0; }
+  #endstats { font-size: 16px; color: #cfe3ff; line-height: 1.6; margin: 12px 0; }
+  #endcard .again { color: #a7f3c9; font-weight: bold; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>^ WHEN THE MOUNTAIN CALLS <span class="sub">an ASCII roguelike of nine regions</span></h1>
+    <div id="seedbox">SEED <input id="seedin" value="FALCON-97" aria-label="seed">
+      <button id="newseed" type="button">New seed</button></div>
+  </header>
+  <div id="questbar"><span id="quest"></span><span id="clue"></span></div>
+  <div id="mid">
+    <div id="mapbox">
+      <canvas id="map" width="808" height="522" aria-label="ASCII map of the seeded mountain pass"></canvas>
+      <div id="banner"></div>
+      <div id="encounter"></div>
+    </div>
+    <div id="side">
+      <div class="panel"><h3>YOU ARE IN</h3><div id="regionname"></div><div id="regions"></div></div>
+      <div class="panel"><h3>ADVENTURER @</h3>
+        <div class="vitals"><span>HP</span><span id="hpnum"></span></div>
+        <div class="bar"><i id="hpfill"></i></div>
+        <div class="vitals"><span>Stamina</span><span id="stnum"></span></div>
+        <div class="bar"><i id="stfill"></i></div>
+        <div class="vitals"><span id="pack"></span><span id="turn"></span></div>
+      </div>
+      <div class="panel"><h3>GEAR — FOUND IN THE PASS, GATES THE DANGER</h3><div id="gear"></div></div>
+      <div class="panel" style="flex:1"><h3>NEARBY FOES &amp; THEIR INTENT</h3><div id="foes"></div></div>
+    </div>
+  </div>
+  <div id="log" role="status" aria-live="polite"></div>
+  <footer>
+    <span><b>Arrows/WASD/HJKL</b> move · <b>1–4</b> encounter choice · <b>.</b> rest · <b>f</b> eat · <b>R</b> new run</span>
+    <span>Credits: all code &amp; ASCII art original, drawn in code — no external assets.</span>
+  </footer>
+  <div id="end"><div id="endcard"></div></div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
